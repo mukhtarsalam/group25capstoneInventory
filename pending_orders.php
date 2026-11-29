@@ -29,8 +29,11 @@ $query = "SELECT * FROM orders WHERE order_status='pending' ORDER BY id desc";
 $results = mysqli_query($db, $query);
 $sn=0;
 while ($row = $results->fetch_assoc()) {
+    $row = array_map('inventory_html', $row);
     $sn++;
     $id = $row['id'];
+    $deleteForm = inventory_mutation_form('delete_order.php', (int) $id, 'Delete');
+    $approveForm = inventory_mutation_form('approve.php', (int) $id, 'Approve');
     $customer_id = $row['customer_id'];
     $customer_name = $row['customer_name'];
     $customer_email = $row['customer_email'];
@@ -51,8 +54,8 @@ while ($row = $results->fetch_assoc()) {
     <td>$order_date</td>
     <td>$order_time</td>
     <td>$order_status</td>
-    <td><a href='approve.php?id=$id'>Approve</a></td>
-    <td><a href='delete_order.php?id=$id'>Delete</a></td>
+    <td>$approveForm</td>
+    <td>$deleteForm</td>
     </tr>";
 }
 ?>

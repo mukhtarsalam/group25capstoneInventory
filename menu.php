@@ -23,8 +23,10 @@ $query = "SELECT * FROM menu ORDER BY id desc";
 $results = mysqli_query($db, $query);
 $sn=0;
 while ($row = $results->fetch_assoc()) {
+    $row = array_map('inventory_html', $row);
     $sn++;
     $id = $row['id'];
+    $deleteForm = inventory_mutation_form('delete_menu.php', (int) $id, 'Delete');
     $menu_name = $row['menu_name'];
     $menu_category = $row['menu_category'];
     $food_price = $row['food_price'];
@@ -34,7 +36,7 @@ while ($row = $results->fetch_assoc()) {
     <td>$menu_category</td>
     <td>$food_price</td>
     <td><a href='edit_menu.php?id=$id'>Edit</a></td>
-    <td><a href='delete_menu.php?id=$id'>Delete</a></td>
+    <td>$deleteForm</td>
     </tr>";
 }
 ?>

@@ -10,6 +10,7 @@ include ("includes/dashboard_left.php");
               <div class="col-lg-9 dashboard-right">
                   <h2>Create Menu Category</h2>
                   <form method="POST" action="">
+        <input type="hidden" name="csrf_token" value="<?php echo inventory_html(inventory_csrf_token()); ?>">
         <?php include('includes/errors.php'); ?>
         <?php include('includes/success.php'); ?>
             <div class="form-group">
