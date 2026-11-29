@@ -10,6 +10,7 @@ include ("includes/dashboard_left.php");
               <div class="col-lg-9 dashboard-right">
                   <h2>Create Menu</h2>
                   <form method="POST" action="">
+        <input type="hidden" name="csrf_token" value="<?php echo inventory_html(inventory_csrf_token()); ?>">
         <?php include('includes/errors.php'); ?>
         <?php include('includes/success.php'); ?>
             <div class="form-group">
@@ -22,7 +23,7 @@ include ("includes/dashboard_left.php");
 $query = "SELECT * FROM menu_cat ORDER BY id desc";
 $results = mysqli_query($db, $query);
 while ($row = $results->fetch_assoc()) {
-    $cat_name = $row['category_name'];
+    $cat_name = inventory_html($row['category_name']);
     echo  "<option value='$cat_name'>$cat_name</option>";
 }
 ?>

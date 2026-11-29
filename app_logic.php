@@ -1,79 +1,77 @@
 <?php
 session_start();
-require_once("includes/functions.php");
-require_once("includes/db_cons.php");
+require_once __DIR__ . '/includes/functions.php';
+require_once __DIR__ . '/includes/db_cons.php';
 $errors = [];
-$successes=[];
-$username = "";
-$name = "";
-$email = "";
-$contact = "";
-$password = "";
-
-
-// connect to database
-$db = mysqli_connect($servername, $db_user, $db_password, $database);
-//Login
+$successes = [];
+$username = '';
+$db = new mysqli($servername, $db_user, $db_password, $database);
+$createActions = [
+    'create_cat' => ['INSERT INTO menu_cat (category_name) VALUES (?)', ['category_name' => 's'], 'Category created.'],
+    'menu' => ['INSERT INTO menu (menu_name, menu_category, food_price) VALUES (?, ?, ?)', ['menu_name' => 's', 'menu_category' => 's', 'food_price' => 'i'], 'Menu created.'],
+    'recipe' => ['INSERT INTO recipe (recipe_name, recipe_desc) VALUES (?, ?)', ['recipe_name' => 's', 'recipe_desc' => 's'], 'Recipe created.'],
+    'ing_stock' => ['INSERT INTO ingredient_stock (ingredient_name, ing_quantity) VALUES (?, ?)', ['ingredient_name' => 's', 'ing_quantity' => 'i'], 'Ingredient created.'],
+];
+$isCreate = (bool) array_intersect(array_keys($createActions), array_keys($_POST));
+if (basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'index.php' || $isCreate) {
+    inventory_require_user($db);
+}
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !inventory_csrf_valid($_POST['csrf_token'] ?? null)) {
+    http_response_code(403);
+    exit('The form has expired. Reload the page and try again.');
+}
 if (isset($_POST['login_user'])) {
-    $username = mysqli_real_escape_string($db, $_POST['username']);
-    $password = mysqli_real_escape_string($db, $_POST['password']);
-
-    if (empty($username)) {
-        array_push($errors, "Username is required");
-    }
-    if (empty($password)) {
-        array_push($errors, "Password is required");
-    }
-
-    if (count($errors) == 0) {
-        $password = md5($password);
-        $query = "SELECT * FROM users WHERE username='$username' AND password='$password' ";
-        $results = mysqli_query($db, $query);
-        if (mysqli_num_rows($results) == 1) {
-            $user = mysqli_fetch_array($results);
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['username'] = $user['username'];
-            $_SESSION['fullname'] = $user['fullname'];
-            redirect_to("dashboard.php");
-        } else {
-            array_push($errors, "Wrong username/password combination");
+    $username = is_string($_POST['username'] ?? null) ? $_POST['username'] : '';
+    $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+    if ($username === '' || $password === '') {
+        $errors[] = 'Username and password are required.';
+    } else {
+        try {
+            $user = inventory_authenticate($db, $username, $password);
+            if ($user === null) {
+                $errors[] = 'Wrong username/password combination.';
+            } else {
+                session_regenerate_id(true);
+                $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+                $_SESSION['user_id'] = $user['id'];
+                $_SESSION['username'] = $user['username'];
+                $_SESSION['fullname'] = $user['fullname'];
+                redirect_to('dashboard.php');
+            }
+        } catch (mysqli_sql_exception $error) {
+            $errors[] = 'Sign-in is temporarily unavailable.';
         }
     }
 }
-//Menu category creation
-if (isset($_POST['create_cat'])) {
-    $cat_name = mysqli_real_escape_string($db, $_POST['category_name']);
-    $query = "INSERT INTO `menu_cat` (`id`,`category_name`) VALUES (NULL, '{$cat_name}')";
-    if (mysqli_query($db, $query)) {
-        array_push($successes, "Category created successfuly!");
+foreach ($createActions as $action => [$sql, $fields, $message]) {
+    if (!isset($_POST[$action])) continue;
+    $values = [];
+    foreach ($fields as $field => $type) {
+        $value = $_POST[$field] ?? null;
+        if (!is_string($value) || trim($value) === '') {
+            $errors[] = 'Complete all fields.';
+            break;
+        }
+        if ($type === 'i') {
+            $value = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 2147483647]]);
+            if ($value === false) {
+                $errors[] = 'Price and quantity must be non-negative whole numbers.';
+                break;
+            }
+        }
+        $values[] = $value;
+    }
+    if ($errors) {
+        http_response_code(400);
+        continue;
+    }
+    try {
+        $query = $db->prepare($sql);
+        $query->bind_param(implode('', $fields), ...$values);
+        $query->execute();
+        $successes[] = $message;
+    } catch (mysqli_sql_exception $error) {
+        http_response_code(500);
+        $errors[] = 'The record could not be saved.';
     }
 }
-//Menu Creation
-if (isset($_POST['menu'])) {
-    $menu_name = mysqli_real_escape_string($db, $_POST['menu_name']);
-    $menu_category = mysqli_real_escape_string($db, $_POST['menu_category']);
-    $food_price = mysqli_real_escape_string($db, $_POST['food_price']);
-    $query = "INSERT INTO `menu` (`id`,`menu_name`,`menu_category`, `food_price`) VALUES (NULL, '{$menu_name}','{$menu_category}','{$food_price}')";
-    if (mysqli_query($db, $query)) {
-        array_push($successes, "Menu created successfuly!");
-    }
-}
-//Recipe Creation
-if (isset($_POST['recipe'])) {
-    $recipe_name = mysqli_real_escape_string($db, $_POST['recipe_name']);
-    $recipe_desc = mysqli_real_escape_string($db, $_POST['recipe_desc']);
-    $query = "INSERT INTO `recipe` (`id`,`recipe_name`,`recipe_desc`) VALUES (NULL, '{$recipe_name}','{$recipe_desc}')";
-    if (mysqli_query($db, $query)) {
-        array_push($successes, "Recipe created successfuly!");
-    }
-}
-//Ingredient Stock
-if (isset($_POST['ing_stock'])) {
-    $ingredient_name = mysqli_real_escape_string($db, $_POST['ingredient_name']);
-    $ing_quantity = mysqli_real_escape_string($db, $_POST['ing_quantity']);
-    $query = "INSERT INTO `ingredient_stock` (`id`,`ingredient_name`,`ing_quantity`) VALUES (NULL, '{$ingredient_name}','{$ing_quantity}')";
-    if (mysqli_query($db, $query)) {
-        array_push($successes, "Ingredient created successfuly!");
-    }
-}
-?>

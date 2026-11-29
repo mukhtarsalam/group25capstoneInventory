@@ -25,6 +25,7 @@ if ((logged_in() == true)) {
     <div id="login-form">
         <h2>Login</h2>
         <form method="POST" action="">
+        <input type="hidden" name="csrf_token" value="<?php echo inventory_html(inventory_csrf_token()); ?>">
         <?php include('includes/errors.php'); ?>
             <div class="form-group">
               <input type="text" name="username" class="form-control" id="username" aria-describedby="usernameHelp" placeholder="Username">

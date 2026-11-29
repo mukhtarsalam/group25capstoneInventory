@@ -1,5 +1,6 @@
 <?php 
 include('app_logic.php');
+$totals = $db->query('SELECT (SELECT COALESCE(SUM(ing_quantity), 0) FROM ingredient_stock) AS stock, (SELECT COUNT(*) FROM orders) AS orders, (SELECT COUNT(*) FROM recipe) AS recipes, (SELECT COUNT(*) FROM menu) AS menus')->fetch_assoc();
 include ("includes/header.php");
 ?>
       <div class="container-fluid">
@@ -13,20 +14,20 @@ include ("includes/dashboard_left.php");
                       <div class="row">
                       <div class="col-lg-3 dashboard-card1">
                           <p><strong>Ingredient Stock</strong></p>
-                          <p>Total Quantity: 20 pieces
+                          <p>Total Quantity: <?php echo inventory_html($totals['stock']); ?> pieces
                           </p>
                       </div>
                       <div class="col-lg-4 dashboard-card2">
                       <p><strong>Purchase Orders</strong></p>
-                          <p>Total Purchase Orders: 20 Orders
+                          <p>Total Purchase Orders: <?php echo inventory_html($totals['orders']); ?> orders
                       </div>
                       <div class="col-lg-3 dashboard-card3">
                       <p><strong>Recipe</strong></p>
-                          <p>Total Recipe: 20 Recipe
+                          <p>Total Recipe: <?php echo inventory_html($totals['recipes']); ?> recipes
                       </div>
                       <div class="col-lg-3 dashboard-card4">
                       <p><strong>Menu Costs</strong></p>
-                          <p>Total Menus: 20 Menus
+                          <p>Total Menus: <?php echo inventory_html($totals['menus']); ?> menus
                       </div>
                       </div>
                   </div>

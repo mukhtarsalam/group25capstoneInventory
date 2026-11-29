@@ -1,0 +1,14 @@
+body { color: #222; background: #fff; }
+#login-form { max-width: 28rem; padding: 2rem; margin: 3rem auto; }
+.dashboard-left, .dashboard-right { padding: 1.5rem; }
+.dashboard-left { background: #f3f4f6; }
+.dashboard-left li { margin: .7rem 0; }
+.dashboard-right { overflow-x: auto; }
+.dashboard-right [class*="dashboard-card"] { border: 1px solid #ccc; padding: 1rem; margin: .5rem; }
+table { width: 100%; border-collapse: collapse; }
+td, th { border-bottom: 1px solid #ccc; padding: .6rem; text-align: left; }
+thead { font-weight: bold; }
+.record-action { display: inline; }
+.page-footer { padding: 1.5rem; color: #555; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 3px solid #0563ad; outline-offset: 3px; }

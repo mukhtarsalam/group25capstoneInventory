@@ -22,8 +22,10 @@ $query = "SELECT * FROM ingredient_stock ORDER BY id desc";
 $results = mysqli_query($db, $query);
 $sn=0;
 while ($row = $results->fetch_assoc()) {
+    $row = array_map('inventory_html', $row);
     $sn++;
     $id = $row['id'];
+    $deleteForm = inventory_mutation_form('delete_stock.php', (int) $id, 'Delete');
     $ingredient_name = $row['ingredient_name'];
     $ingquantity = $row['ing_quantity'];
     echo  "<tr>
@@ -31,7 +33,7 @@ while ($row = $results->fetch_assoc()) {
     <td>$ingredient_name</td>
     <td>$ingquantity</td>
     <td><a href='edit_stock.php?id=$id'>Edit</a></td>
-    <td><a href='delete_stock.php?id=$id'>Delete</a></td>
+    <td>$deleteForm</td>
     </tr>";
 }
 ?>
